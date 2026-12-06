@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>To 付芬芬 | A Christmas Wish</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{
+ width:100%;height:100%;overflow:hidden;
+ background:#000;color:#fff;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",
+ "PingFang SC","Microsoft YaHei",sans-serif;
+}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#scene{position:fixed;inset:0;pointer-events:none}
+.center{
+ position:absolute;left:50%;top:50%;
+ transform:translate(-50%,-50%);
+ text-align:center;width:100%;
+}
+#intro{opacity:0;transition:opacity 1.5s}
+#intro h1{
+ font-weight:300;letter-spacing:8px;
+ font-size:clamp(23px,5vw,39px);
+}
+#intro p{
+ margin-top:18px;font-size:10px;
+ color:#858585;letter-spacing:6px;
+}
+#heartText{
+ font-size:12px;letter-spacing:5px;
+ color:#aaa;margin-top:30px;
+}
+#cards{
+ position:absolute;inset:0;
+ overflow:hidden;opacity:0;
+ transition:opacity 1s;
+}
+.card{
+ position:absolute;
+ width:min(82vw,340px);
+ min-height:92px;
+ padding:17px 21px;
+ border-radius:22px;
+ border:1px solid rgba(255,255,255,.22);
+ background:
+ linear-gradient(135deg,
+ rgba(255,255,255,.12),
+ rgba(255,255,255,.025) 50%,
+ rgba(255,255,255,.07));
+ backdrop-filter:blur(28px) saturate(160%);
+ -webkit-backdrop-filter:blur(28px) saturate(160%);
+ box-shadow:
+ 0 12px 45px rgba(0,0,0,.5),
+ inset 0 1px 1px rgba(255,255,255,.2);
+ opacity:0;
+ transform:translate(-50%,-50%) scale(.75);
+ transition:opacity .8s,transform 1s cubic-bezier(.2,.8,.2,1);
+ text-align:center;
+}
+.card::before{
+ content:"";position:absolute;inset:1px;
+ border-radius:21px;pointer-events:none;
+ background:linear-gradient(120deg,
+ rgba(255,255,255,.12),transparent 45%);
+}
+.card h3{
+ font-size:13px;letter-spacing:3px;
+ font-weight:400;margin-bottom:9px;
+ color:#f5f5f5;
+}
+.card p{
+ font-size:12px;line-height:1.9;
+ color:rgba(255,255,255,.76);
+ letter-spacing:1px;
+}
+.card.show{
+ opacity:1;transform:translate(-50%,-50%) scale(1);
+}
+.card.hide{
+ opacity:0;transform:translate(-50%,-60%) scale(.9);
+}
+#ending{
+ opacity:0;transition:opacity 2s;
+}
+#ending .small{
+ font-size:10px;letter-spacing:9px;
+ color:#aaa;margin-bottom:30px;
+}
+#ending .main{
+ font-size:clamp(30px,9vw,65px);
+ font-weight:300;letter-spacing:8px;
+ color:#fff;
+ text-shadow:0 0 22px rgba(255,255,255,.28);
+}
+#ending .sub{
+ margin-top:28px;font-size:10px;
+ letter-spacing:5px;color:#777;
+}
+#hint{
+ position:absolute;bottom:35px;width:100%;
+ text-align:center;font-size:9px;
+ letter-spacing:5px;color:#555;
+}
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="scene">
+ <div id="intro" class="center">
+  <h1>A LITTLE WISH</h1>
+  <p>MADE ESPECIALLY FOR YOU</p>
+ </div>
+ <div id="heartText" class="center" style="opacity:0">
+  A LITTLE WARMTH IN WINTER
+ </div>
+ <div id="cards"></div>
+ <div id="ending" class="center">
+  <div class="small">A CHRISTMAS WISH FOR</div>
+  <div class="main"> </div>
+  <div class="sub">WITH BEST WISHES · YOHAN ZHANG</div>
+ </div>
+ <div id="hint">A MOMENT MADE JUST FOR YOU</div>
+</div>
+
+<script>
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+let W,H,D;
+function resize(){
+ W=innerWidth;H=innerHeight;
+ D=Math.min(devicePixelRatio||1,2);
+ canvas.width=W*D;canvas.height=H*D;
+ ctx.setTransform(D,0,0,D,0,0);
+}
+addEventListener("resize",resize);
+resize();
+
+const rand=(a,b)=>Math.random()*(b-a)+a;
+const particles=[];
+const stars=[];
+const COUNT=2600;
+
+for(let i=0;i<COUNT;i++){
+ particles.push({
+  x:rand(0,W),y:rand(0,H),
+  ox:0,oy:0,
+  tx:0,ty:0,
+  size:rand(.5,1.9),
+  alpha:rand(.35,1),
+  phase:rand(0,Math.PI*2),
+  speed:rand(.012,.055),
+  trail:rand(0,1)
+ });
+}
+for(let i=0;i<100;i++){
+ stars.push({x:rand(0,W),y:rand(0,H),r:rand(.3,1.1),a:rand(.1,.6)});
+}
+
+function heart(t){
+ const x=16*Math.pow(Math.sin(t),3);
+ const y=-(13*Math.cos(t)-5*Math.cos(2*t)
+ -2*Math.cos(3*t)-Math.cos(4*t));
+ const s=Math.min(W,H)*.019;
+ return {x:W/2+x*s,y:H/2+y*s};
+}
+
+function createHeart(){
+ particles.forEach((p,i)=>{
+  let t=Math.random()*Math.PI*2;
+  let q=heart(t);
+  let inside=Math.sqrt(Math.random());
+  p.tx=W/2+(q.x-W/2)*inside;
+  p.ty=H/2+(q.y-H/2)*inside;
+ });
+}
+createHeart();
+
+let textTargets=[];
+function createTextTargets(text){
+ const off=document.createElement("canvas");
+ const c=off.getContext("2d");
+ const width=Math.min(W*.9,700);
+ const height=Math.min(H*.34,230);
+ off.width=Math.ceil(width);
+ off.height=Math.ceil(height);
+ c.clearRect(0,0,width,height);
+ let fontSize=Math.min(width/(text.length*.95),height*.57);
+ fontSize=Math.max(25,fontSize);
+ c.font=`300 ${fontSize}px -apple-system, sans-serif`;
+ c.textAlign="center";c.textBaseline="middle";
+ c.fillStyle="#fff";
+ c.fillText(text,width/2,height/2);
+ const data=c.getImageData(0,0,width,height).data;
+ let pts=[];
+ const step=W<500?3:2;
+ for(let y=0;y<height;y+=step){
+  for(let x=0;x<width;x+=step){
+   if(data[(y*width+x)*4+3]>120){
+    pts.push({
+     x:W/2-width/2+x,
+     y:H/2-height/2+y
+    });
+   }
+  }
+ }
+ textTargets=pts;
+ particles.forEach((p,i)=>{
+  if(i<pts.length){
+   let q=pts[i];
+   p.tx=q.x+rand(-.5,.5);
+   p.ty=q.y+rand(-.5,.5);
+  }else{
+   p.tx=rand(0,W);p.ty=rand(0,H);
+  }
+ });
+}
+
+const wishes=[
+["愿你平安","愿每一个平凡的日子，都有安稳与温柔。"],
+["记得休息","忙碌的时候，也别忘了给自己留一点时间。"],
+["愿你开心","希望你的笑容，总能被这个世界温柔回应。"],
+["冬日温暖","天气渐冷，记得添衣，照顾好自己。"],
+["慢慢来","不必着急，每一步都算数。"],
+["愿你顺利","希望你想做的事情，都能一点点实现。"],
+["保持热爱","愿生活中的小美好，一直陪伴着你。"],
+["好好生活","认真吃饭，好好睡觉，保持好心情。"],
+["愿你被爱","愿你身边总有人理解你、支持你。"],
+["不必逞强","累了就休息，你也值得被照顾。"],
+["新的期待","愿未来有惊喜，也有值得期待的明天。"],
+["平凡幸福","一日三餐，四季平安，就是很好的幸福。"],
+["冬日来信","愿冬天的风带来好消息。"],
+["保持善良","愿你的善良被珍惜，你的真诚被回应。"],
+["愿你自由","去喜欢的地方，做喜欢的事情。"],
+["每一天","希望今天的你，比昨天多一点快乐。"],
+["别太辛苦","生活不只有忙碌，也要有自己的小欢喜。"],
+["好梦常伴","愿夜晚安静，梦里有温柔的光。"],
+["愿你闪耀","不必和别人比较，你有自己的光芒。"],
+["一切都好","愿烦恼少一点，快乐多一点。"],
+["冬日限定","愿你在寒冷的季节，也能感受到温暖。"],
+["珍惜自己","请把温柔也留给自己。"],
+["心中有光","希望无论什么时候，你都能找到方向。"],
+["保持期待","生活总会在不经意间送来惊喜。"],
+["愿你安心","愿所有不安，都慢慢变成踏实。"],
+["好事发生","愿每一个努力的日子，都有美好回音。"],
+["照顾好自己","别忘了喝水，按时吃饭，早点休息。"],
+["不负时光","愿你走过的每一段路，都有所收获。"],
+["常有欢喜","愿生活里总有一些小事，让你发自内心地开心。"],
+["遇见美好","愿你遇到的人真诚，经历的事温暖。"],
+["自在从容","愿你不慌不忙，拥有自己的节奏。"],
+["温柔相待","愿世界对你温柔，你也一直温柔地生活。"],
+["新年将至","愿新的一年有新的成长和新的快乐。"],
+["愿你健康","身体健康，心情明朗，万事顺意。"],
+["多些惊喜","希望普通的日子，也会突然闪闪发光。"],
+["好好休息","今天辛苦了，记得给自己一个轻松的晚上。"],
+["勇敢向前","愿你有勇气，也有停下来休息的自由。"],
+["珍藏快乐","把小小的快乐，慢慢积攒成大大的幸福。"],
+["所愿皆成","愿你的努力有所回报，愿你的心愿慢慢实现。"],
+["四季平安","春有花开，夏有清风，秋有收获，冬有温暖。"],
+["一路顺风","愿你前行的每一步，都有美好相伴。"],
+["不忘初心","愿你始终记得自己喜欢的生活。"],
+["好好成长","愿你在自己的节奏里，慢慢成为更好的自己。"],
+["幸福简单","愿你有喜欢的事，也有喜欢的日常。"],
+["心情晴朗","即使偶尔下雨，也相信阳光会再来。"],
+["冬天快乐","愿这个冬天，有热茶、暖灯和好心情。"],
+["值得期待","未来还有很多美好，正在慢慢靠近。"],
+["愿你被理解","希望你的想法有人倾听，你的情绪有人在意。"],
+["圣诞快乐","愿这个圣诞节，给你留下温暖的回忆。"],
+["特别的祝福","愿你平安、快乐、自在，永远拥有期待。"]
+];
+
+let mode="rain";
+let start=performance.now();
+let shooting=[];
+let cardIndex=0;
+let cardTimer=null;
+
+function shoot(){
+ shooting.push({
+  x:rand(0,W),y:rand(-80,-10),
+  vx:rand(-1,1),vy:rand(5,12),
+  len:rand(40,120),l
